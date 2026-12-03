@@ -1,0 +1,112 @@
+---
+// PostHog analytics (EU cloud), loaded once from BaseLayout.
+// Requests go through the site's own /lx path (see vercel.json), never straight to posthog.com.
+// The project token comes from PUBLIC_POSTHOG_TOKEN (Vercel env var). With no token, nothing loads.
+// Nothing loads either when the visitor has turned analytics off on /privacy,
+// or when their browser sends Do Not Track.
+// Never send an email address, name or form text to PostHog.
+const phToken = import.meta.env.PUBLIC_POSTHOG_TOKEN ?? '';
+---
+<script is:inline define:vars={{ phToken }}>
+  (function () {
+    var OFF_KEY = 'lai_analytics_off';
+
+    function isOff() {
+      try { return localStorage.getItem(OFF_KEY) === '1'; } catch (e) { return false; }
+    }
+    function dnt() {
+      return navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1';
+    }
+
+    function start() {
+      if (window.__ph_init || !phToken || isOff() || dnt()) return false;
+      window.__ph_init = true;
+
+      !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagResult reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys getNextSurveyStep onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+
+      posthog.init(phToken, {
+        api_host: '/lx',
+        ui_host: 'https://eu.posthog.com',
+        defaults: '2026-08-30',
+        person_profiles: 'identified_only',
+        respect_dnt: true,
+        session_recording: { maskAllInputs: true },
+      });
+
+      var h = location.hostname;
+      posthog.register({
+        env: (h === 'localai.nz' || h === 'www.localai.nz') ? 'production' : (h === 'localhost' ? 'local' : 'preview'),
+      });
+      if (new URLSearchParams(location.search).get('lai_internal') === '1') {
+        posthog.register({ is_internal: true });
+      }
+      return true;
+    }
+
+    // Safe wrapper for named events. Never throws, so it cannot break a form.
+    function track(name, props) {
+      try {
+        if (window.__ph_init && !isOff() && window.posthog) window.posthog.capture(name, props || {});
+      } catch (e) {}
+    }
+
+    window.laiTrack = track;
+    window.laiAnalytics = {
+      // 'on', 'off' (turned off on this device), 'dnt' (browser Do Not Track) or 'unavailable'
+      state: function () {
+        if (isOff()) return 'off';
+        if (dnt()) return 'dnt';
+        return phToken ? 'on' : 'unavailable';
+      },
+      turnOff: function () {
+        try { localStorage.setItem(OFF_KEY, '1'); } catch (e) {}
+        try { if (window.__ph_init && window.posthog) window.posthog.opt_out_capturing(); } catch (e) {}
+      },
+      turnOn: function () {
+        try { localStorage.removeItem(OFF_KEY); } catch (e) {}
+        if (!window.__ph_init) start();
+        // Also clears PostHog's own opt-out flag. Queued by the snippet if the library is still loading.
+        try { if (window.__ph_init && window.posthog) window.posthog.opt_in_capturing(); } catch (e) {}
+      },
+    };
+
+    start();
+
+    // Named events. Autocapture handles page views and ordinary clicks.
+    var page = location.pathname;
+
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (/#cta$/.test(href)) {
+        track('cta_clicked', { location: a.getAttribute('data-ph-location') || 'unknown' });
+      } else if (href.indexOf('mailto:joel@localai.nz') === 0) {
+        track('email_link_clicked', { page: page });
+      }
+    });
+
+    var started = false;
+    document.addEventListener('focusin', function (e) {
+      if (started || !e.target || !e.target.matches) return;
+      if (e.target.matches('#cta-email-form input[name="email"]')) {
+        started = true;
+        track('enquiry_started', { form: 'home_cta' });
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var cta = document.getElementById('cta');
+      if (!cta || !('IntersectionObserver' in window)) return;
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting && en.intersectionRatio >= 0.5) {
+            track('cta_viewed', { page: page });
+            io.disconnect();
+          }
+        });
+      }, { threshold: 0.5 });
+      io.observe(cta);
+    });
+  })();
+</script>

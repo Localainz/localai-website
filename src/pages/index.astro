@@ -133,7 +133,7 @@ const jsonLd = {
         </div>
       </div>
       <div class="hero-cta-row">
-        <a class="hero-talk" href="#cta">Let's talk <span class="htk-arrow">→</span></a>
+        <a class="hero-talk" href="#cta" data-ph-location="hero">Let's talk <span class="htk-arrow">→</span></a>
         <span class="hero-note">Free · 30-minute conversation · No pitch</span>
       </div>
     </div>
@@ -165,7 +165,7 @@ const jsonLd = {
             <span class="wnp-text"><strong>The free AI Snapshot costs you nothing.</strong> A thirty minute chat and you'll know exactly where AI fits your business, and what it would take to get there.</span>
           </div>
         </div>
-        <div class="why-cta"><a href="#cta">Let's talk →</a></div>
+        <div class="why-cta"><a href="#cta" data-ph-location="why">Let's talk →</a></div>
       </div>
     </div>
   </div>
@@ -315,7 +315,7 @@ const jsonLd = {
     <p class="cta-sub">Book a free 30-minute chat. We'll go over your business, your bottlenecks, and where AI fits.</p>
     <div class="cta-form" id="cta-form">
       <form class="cta-email" id="cta-email-form">
-        <input type="email" name="email" required placeholder="Your email address">
+        <input type="email" name="email" class="ph-no-capture" required placeholder="Your email address">
         <button type="submit">Let's talk</button>
       </form>
       <p class="cta-note">Free · No pitch · 30 minutes</p>
@@ -731,7 +731,9 @@ const jsonLd = {
         "<h3>We'll be in touch.</h3>" +
         '<p>Thanks for reaching out. Joel will be in touch within one business day to set up a time.</p>' +
         '</div>';
+      (window as any).laiTrack?.('enquiry_submitted', { form: 'home_cta', page: location.pathname });
     } catch {
+      (window as any).laiTrack?.('enquiry_failed', { form: 'home_cta', page: location.pathname });
       button.disabled = false;
       button.textContent = "Let's talk";
       let err = container!.querySelector('.cta-error');

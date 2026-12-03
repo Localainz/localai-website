@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import PostHog from '../components/PostHog.astro';
 
 interface Props {
   title: string;
@@ -44,6 +45,7 @@ const canonical = new URL(path, Astro.site).href;
 {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 <!-- Vercel Web Analytics (static-site script; needs Web Analytics enabled on the project) -->
 <script defer src="/_vercel/insights/script.js"></script>
+<PostHog />
 </head>
 <body id="top">
 <slot />
