@@ -1,4 +1,9 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/lx/static/:path(.*)", "destination": "https://eu-assets.i.posthog.com/static/:path" },
+    { "source": "/lx/array/:path(.*)", "destination": "https://eu-assets.i.posthog.com/array/:path" },
+    { "source": "/lx/:path(.*)", "destination": "https://eu.i.posthog.com/:path" }
+  ]
 }

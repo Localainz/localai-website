@@ -1,0 +1,125 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+---
+<BaseLayout
+  title="Privacy | Local AI"
+  description="What localai.nz collects when you visit, who handles it, how long it is kept, and how to turn analytics off on your device."
+  path="/privacy"
+>
+
+<Nav />
+
+<div class="page-head">
+  <div class="wrap">
+    <div class="label">Privacy</div>
+    <h1 class="serif">What this site collects, and why.</h1>
+    <p class="page-head-sub">The short version: we count visits and watch how the site gets used so we can make it clearer. You can turn that off below.</p>
+  </div>
+</div>
+
+<div class="privacy-section">
+  <div class="wrap privacy-body">
+
+    <h2 class="serif">What we collect when you visit</h2>
+    <ul>
+      <li>The pages you visit and what you click.</li>
+      <li>Roughly where you are, to city level.</li>
+      <li>Your device and browser type, and the site that sent you here.</li>
+      <li>An anonymous screen recording of your visit. Anything you type into a form is hidden in the recording.</li>
+    </ul>
+    <p>None of this is tied to your name or email address. To tell one visit from another, our analytics tool stores a small cookie in your browser.</p>
+    <p>If you send us your email address through the form, it goes to Joel's inbox so he can reply. It is never sent to the analytics tool.</p>
+
+    <h2 class="serif">Why we collect it</h2>
+    <p>Two reasons. To make the site clearer and easier to use, and to understand what brings people to get in touch.</p>
+    <p>We don't sell this information, and we don't use it for advertising.</p>
+
+    <h2 class="serif">Who handles it</h2>
+    <ul>
+      <li><strong>PostHog</strong> runs the analytics and the recordings. The data is stored in the European Union.</li>
+      <li><strong>Formspree</strong> delivers the messages you send through the form.</li>
+      <li><strong>Vercel</strong> hosts the site and keeps a simple count of page views, without cookies.</li>
+      <li><strong>Google Fonts</strong> supplies the typefaces, so your browser asks Google for the font files.</li>
+    </ul>
+
+    <h2 class="serif">How long we keep it</h2>
+    <p>Analytics are kept for up to one year. Recordings are kept for one month.</p>
+
+    <h2 class="serif">Your choices</h2>
+    <p>You can turn analytics off on this device at any time. If your browser sends a Do Not Track signal, we honour it and nothing is collected.</p>
+    <div class="privacy-toggle" id="analytics-toggle">
+      <p class="privacy-status" id="analytics-status" role="status" aria-live="polite">Analytics is on for this device.</p>
+      <button type="button" class="privacy-btn" id="analytics-btn">Turn off analytics on this device</button>
+      <noscript><p class="privacy-status">JavaScript is off in your browser, so no analytics are collected.</p></noscript>
+    </div>
+
+    <h2 class="serif">Your rights</h2>
+    <p>Under the New Zealand Privacy Act 2020 you can ask to see the information we hold about you, and ask us to correct it. Email <a href="mailto:joel@localai.nz">joel@localai.nz</a> and Joel will reply himself.</p>
+    <p>If you're not happy with the answer, you can contact the Office of the Privacy Commissioner at <a href="https://www.privacy.org.nz" rel="noopener">privacy.org.nz</a>.</p>
+
+    <p class="privacy-meta">Local AI Limited, New Zealand. Last updated 3 December 2026.</p>
+  </div>
+</div>
+
+<Footer />
+
+</BaseLayout>
+
+<style is:global>
+.page-head { padding: 80px 0 64px; border-bottom: 1px solid var(--ink-20); }
+.page-head h1 { font-size: clamp(40px, 5vw, 64px); margin-top: 14px; max-width: 640px; }
+.page-head-sub { font-size: 15px; font-weight: 300; color: var(--ink-50); margin-top: 16px; max-width: 520px; line-height: 1.7; }
+
+.privacy-section { padding: 24px 0 100px; }
+.privacy-body { max-width: calc(700px + 2 * var(--pad)); margin-left: max(0px, calc((100% - var(--maxw)) / 2)); }
+.privacy-body h2 { font-size: clamp(24px, 3vw, 30px); margin-top: 48px; margin-bottom: 14px; }
+.privacy-body p, .privacy-body li { font-size: 15px; font-weight: 300; color: rgba(26,29,27,0.72); line-height: 1.8; }
+.privacy-body p + p { margin-top: 12px; }
+.privacy-body ul { padding-left: 20px; margin-bottom: 12px; }
+.privacy-body li { margin-bottom: 4px; }
+.privacy-body strong { font-weight: 500; color: var(--ink); }
+.privacy-body a { color: var(--green-deep); text-decoration: underline; text-underline-offset: 3px; }
+.privacy-toggle { margin-top: 20px; padding: 22px 24px; background: var(--green-pale); border-radius: 14px; }
+.privacy-status { font-weight: 500 !important; color: var(--ink) !important; }
+.privacy-btn { margin-top: 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: #fff; background: var(--green-deep); border: none; border-radius: 100px; padding: 12px 22px; min-height: 44px; cursor: pointer; transition: background .15s; }
+.privacy-btn:hover { background: #587261; }
+.privacy-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.privacy-btn[hidden] { display: none; }
+.privacy-meta { margin-top: 48px !important; font-size: 13px !important; color: var(--ink-50) !important; }
+</style>
+
+<script>
+  (function () {
+    var status = document.getElementById('analytics-status');
+    var btn = document.getElementById('analytics-btn');
+    var api = (window as any).laiAnalytics;
+    if (!status || !btn) return;
+
+    function render() {
+      var s = api ? api.state() : 'unavailable';
+      btn.hidden = false;
+      if (s === 'off') {
+        status.textContent = 'Analytics is off on this device.';
+        btn.textContent = 'Turn back on';
+      } else if (s === 'dnt') {
+        status.textContent = 'Your browser sends Do Not Track, so analytics is off on this device.';
+        btn.hidden = true;
+      } else if (s === 'on') {
+        status.textContent = 'Analytics is on for this device.';
+        btn.textContent = 'Turn off analytics on this device';
+      } else {
+        status.textContent = 'Analytics is not running on this page.';
+        btn.hidden = true;
+      }
+    }
+
+    btn.addEventListener('click', function () {
+      if (!api) return;
+      if (api.state() === 'off') api.turnOn(); else api.turnOff();
+      render();
+    });
+    render();
+  })();
+</script>
